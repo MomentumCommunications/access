@@ -51,7 +51,7 @@ const statusLabels = {
 function statusVariant(status: DailyPrivateRow["lesson"]["status"]) {
   if (status === "completed") return "default" as const;
   if (status === "cancelled") return "outline" as const;
-  return "secondary" as const;
+  return "destructive" as const;
 }
 
 function DailyPrivateCard({ row }: { row: DailyPrivateRow }) {
@@ -62,7 +62,9 @@ function DailyPrivateCard({ row }: { row: DailyPrivateRow }) {
   const studentSummary =
     row.students
       .map(({ student }) =>
-        student ? `${student.firstName} ${student.lastName}` : "Student not found",
+        student
+          ? `${student.firstName} ${student.lastName}`
+          : "Student not found",
       )
       .join(", ") || "No students";
 
@@ -98,7 +100,9 @@ function DailyPrivateCard({ row }: { row: DailyPrivateRow }) {
       <CardHeader className="gap-2 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle className="truncate text-lg">{row.private.name}</CardTitle>
+            <CardTitle className="truncate text-lg">
+              {row.private.name}
+            </CardTitle>
             <CardDescription>
               {formatInTimeZone(
                 row.lesson.startsAt,
@@ -140,7 +144,9 @@ function DailyPrivateCard({ row }: { row: DailyPrivateRow }) {
             type="button"
             size="sm"
             onClick={() => void setStatus("completed")}
-            disabled={savingStatus !== null || row.lesson.status === "completed"}
+            disabled={
+              savingStatus !== null || row.lesson.status === "completed"
+            }
           >
             {savingStatus === "completed" ? <Spinner /> : <CalendarCheck />}
             {row.lesson.status === "completed" ? "Completed" : "Complete"}
@@ -150,7 +156,9 @@ function DailyPrivateCard({ row }: { row: DailyPrivateRow }) {
             size="sm"
             variant="outline"
             onClick={() => void setStatus("cancelled")}
-            disabled={savingStatus !== null || row.lesson.status === "cancelled"}
+            disabled={
+              savingStatus !== null || row.lesson.status === "cancelled"
+            }
           >
             {savingStatus === "cancelled" ? <Spinner /> : <X />}
             {row.lesson.status === "cancelled" ? "Cancelled" : "Cancel"}
@@ -229,7 +237,9 @@ function DailyPrivatesPage() {
 
         <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
           <span className="text-sm">
-            {rows === undefined ? "Loading sessions..." : `${rows.length} sessions`}
+            {rows === undefined
+              ? "Loading sessions..."
+              : `${rows.length} sessions`}
           </span>
           <div className="flex items-center gap-2">
             <Switch

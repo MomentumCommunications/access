@@ -19,7 +19,13 @@ export default defineConfig({
   },
   plugins: [
     tanstackStart(),
-    netlify(),
+    netlify({
+      dev: {
+        // This app uses Netlify Functions for SSR, not Edge Functions.
+        // Avoid starting the unused Deno-based local edge runtime.
+        edgeFunctions: { enabled: false },
+      },
+    }),
     react(),
     tailwindcss(),
     // Temporarily disable PWA plugin due to TanStack Start compatibility issues

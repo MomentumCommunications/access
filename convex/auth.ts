@@ -6,6 +6,7 @@ import { ResendOTPEmailVerification } from "./ResendOTPEmailVerification";
 import { resolveUserRoles, highestUserRole } from "./lib/roles";
 import { createAdminNotifications } from "./lib/notifications";
 import { newUserNotification } from "../shared/notifications";
+import { passwordCrypto } from "./lib/password-crypto";
 
 function normalizedEmails(email: string | string[] | undefined) {
   if (!email) return [];
@@ -161,6 +162,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   },
   providers: [
     Password({
+      crypto: passwordCrypto,
       reset: ResendOTPPasswordReset,
       verify: ResendOTPEmailVerification,
       profile(params) {

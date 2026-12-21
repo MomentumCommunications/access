@@ -6,7 +6,7 @@ import { ResendOTPEmailVerification } from "./ResendOTPEmailVerification";
 import { resolveUserRoles, highestUserRole } from "./lib/roles";
 import { createAdminNotifications } from "./lib/notifications";
 import { newUserNotification } from "../shared/notifications";
-import { passwordCrypto } from "./lib/password-crypto";
+import { passwordCrypto } from "./lib/passwordCrypto";
 
 function normalizedEmails(email: string | string[] | undefined) {
   if (!email) return [];

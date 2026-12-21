@@ -40,6 +40,7 @@ import type * as lib_householdBilling from "../lib/householdBilling.js";
 import type * as lib_mailchimp from "../lib/mailchimp.js";
 import type * as lib_mailchimpNode from "../lib/mailchimpNode.js";
 import type * as lib_notifications from "../lib/notifications.js";
+import type * as lib_passwordCrypto from "../lib/passwordCrypto.js";
 import type * as lib_privateScheduling from "../lib/privateScheduling.js";
 import type * as lib_referrals from "../lib/referrals.js";
 import type * as lib_roles from "../lib/roles.js";
@@ -108,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   "lib/mailchimp": typeof lib_mailchimp;
   "lib/mailchimpNode": typeof lib_mailchimpNode;
   "lib/notifications": typeof lib_notifications;
+  "lib/passwordCrypto": typeof lib_passwordCrypto;
   "lib/privateScheduling": typeof lib_privateScheduling;
   "lib/referrals": typeof lib_referrals;
   "lib/roles": typeof lib_roles;

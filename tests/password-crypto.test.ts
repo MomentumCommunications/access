@@ -3,7 +3,7 @@ import { scryptSync } from "node:crypto";
 import { describe, it } from "node:test";
 import { Scrypt } from "lucia";
 import { Password } from "@convex-dev/auth/providers/Password";
-import { passwordCrypto } from "../convex/lib/password-crypto.ts";
+import { passwordCrypto } from "../convex/lib/passwordCrypto.ts";
 
 // These are synthetic fixtures. Never read or log real passwords or auth records.
 const legacy = new Scrypt();

@@ -1,3 +1,4 @@
+import { isClassOnPublicationHold } from "../shared/class-publication";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -103,6 +104,7 @@ async function validateTrialClassForStudent(
 ) {
   if (
     classItem.status !== "published" ||
+    isClassOnPublicationHold(classItem) ||
     !classAllowsTrials(classItem.allowTrials) ||
     !resolvedClassEnrollmentOpen(classItem.enrollmentOpen)
   ) {
@@ -178,6 +180,7 @@ async function assertTrialRequestAvailable(
     session: Doc<"sessions">;
   },
 ) {
+  if (isClassOnPublicationHold(classItem)) throw new Error("Publish this copied class before arranging trial visits.");
   if (
     !isEligibleTrialSession({
       sessionClassId: session.classId,
@@ -456,7 +459,7 @@ export const adminGetCreateOptions = query({
       ctx.db.query("students").collect(),
     ]);
     const classes = allClasses
-      .filter((classItem) => classAllowsTrials(classItem.allowTrials))
+      .filter((classItem) => !isClassOnPublicationHold(classItem) && classAllowsTrials(classItem.allowTrials))
       .sort((left, right) =>
         (left.scheduleSummary || left.title).localeCompare(
           right.scheduleSummary || right.title,
@@ -469,7 +472,7 @@ export const adminGetCreateOptions = query({
       }));
     const selectedClass = classId ? await ctx.db.get(classId) : null;
     const sessions =
-      selectedClass && classAllowsTrials(selectedClass.allowTrials)
+      selectedClass && !isClassOnPublicationHold(selectedClass) && classAllowsTrials(selectedClass.allowTrials)
         ? (await upcomingSessions(ctx, selectedClass)).map((session) => ({
             id: session._id,
             date: session.date,

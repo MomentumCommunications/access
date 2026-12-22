@@ -1,6 +1,7 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { copiedClassValidator } from "./lib/classDuplicationValidators";
 
 export default defineSchema({
   ...authTables,
@@ -363,7 +364,50 @@ export default defineSchema({
     startDate: v.string(),
     endDate: v.string(),
   }).index("bySlug", ["slug"]),
+  classDuplicationJobs: defineTable({
+    token: v.string(),
+    request: v.string(),
+    actor: v.id("users"),
+    sourceSeason: v.id("seasons"),
+    destinationSeason: v.id("seasons"),
+    startDate: v.string(),
+    endDate: v.string(),
+    rosterDate: v.string(),
+    copyEnrollments: v.boolean(),
+    prorateTuition: v.optional(v.boolean()),
+    status: v.union(
+      v.literal("running"),
+      v.literal("failed"),
+      v.literal("completed"),
+    ),
+    total: v.number(),
+    completed: v.number(),
+    revision: v.number(),
+    error: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("byToken", ["token"])
+    .index("byStatus", ["status"])
+    .index("byDestination", ["destinationSeason"]),
+  classDuplicationItems: defineTable({
+    job: v.id("classDuplicationJobs"),
+    order: v.number(),
+    sourceClass: v.id("classes"),
+    destinationSeason: v.id("seasons"),
+    classSnapshot: copiedClassValidator,
+    studentIds: v.array(v.id("students")),
+    lessonDates: v.array(v.string()),
+    destinationClass: v.optional(v.id("classes")),
+    enrollmentCursor: v.number(),
+    sessionCursor: v.number(),
+    complete: v.boolean(),
+  })
+    .index("byJobOrder", ["job", "order"])
+    .index("bySourceDestination", ["sourceClass", "destinationSeason"]),
   classes: defineTable({
+    publicationHold: v.optional(v.boolean()),
+    duplicationInProgress: v.optional(v.boolean()),
+    duplicationJob: v.optional(v.id("classDuplicationJobs")),
     title: v.string(),
     description: v.optional(v.string()),
     marketingCategory: v.optional(v.string()),

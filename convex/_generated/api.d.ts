@@ -16,6 +16,7 @@ import type * as billing from "../billing.js";
 import type * as billingDispatch from "../billingDispatch.js";
 import type * as billingDispatchData from "../billingDispatchData.js";
 import type * as bulletins from "../bulletins.js";
+import type * as classDuplication from "../classDuplication.js";
 import type * as classes from "../classes.js";
 import type * as contact from "../contact.js";
 import type * as contactData from "../contactData.js";
@@ -34,6 +35,7 @@ import type * as lib_billing_privatePricing from "../lib/billing/privatePricing.
 import type * as lib_billing_runSourceComponents from "../lib/billing/runSourceComponents.js";
 import type * as lib_billing_tuitionCalculation from "../lib/billing/tuitionCalculation.js";
 import type * as lib_billing_weeklyClassHours from "../lib/billing/weeklyClassHours.js";
+import type * as lib_classDuplicationValidators from "../lib/classDuplicationValidators.js";
 import type * as lib_classSorting from "../lib/classSorting.js";
 import type * as lib_enrollmentValidation from "../lib/enrollmentValidation.js";
 import type * as lib_householdBilling from "../lib/householdBilling.js";
@@ -85,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   billingDispatch: typeof billingDispatch;
   billingDispatchData: typeof billingDispatchData;
   bulletins: typeof bulletins;
+  classDuplication: typeof classDuplication;
   classes: typeof classes;
   contact: typeof contact;
   contactData: typeof contactData;
@@ -103,6 +106,7 @@ declare const fullApi: ApiFromModules<{
   "lib/billing/runSourceComponents": typeof lib_billing_runSourceComponents;
   "lib/billing/tuitionCalculation": typeof lib_billing_tuitionCalculation;
   "lib/billing/weeklyClassHours": typeof lib_billing_weeklyClassHours;
+  "lib/classDuplicationValidators": typeof lib_classDuplicationValidators;
   "lib/classSorting": typeof lib_classSorting;
   "lib/enrollmentValidation": typeof lib_enrollmentValidation;
   "lib/householdBilling": typeof lib_householdBilling;

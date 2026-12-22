@@ -1,3 +1,4 @@
+import { isClassOnPublicationHold } from "../shared/class-publication";
 import { autopayStatus, enqueuePayerAutopay } from "./lib/autopaySync";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
@@ -317,7 +318,7 @@ async function getWeeklyClassHoursInputs(
     ]),
   );
 
-  return enrollments.map((enrollment) => {
+  return enrollments.filter(enrollment => !isClassOnPublicationHold(classes.get(enrollment.classId))).map((enrollment) => {
     const classItem = classes.get(enrollment.classId);
     return {
       enrollmentId: enrollment._id,
@@ -1548,7 +1549,7 @@ export const adminPeriodPerSessionCharges = query({
             ctx.db.get(signup.classId),
             ctx.db.get(signup.session),
           ]);
-          if (!student || !classItem || !session) return null;
+          if (!student || !classItem || !session || isClassOnPublicationHold(classItem)) return null;
           return {
             signupId: signup._id,
             studentId: student._id,
@@ -1633,7 +1634,7 @@ async function getPeriodChargesReview(
             ctx.db.get(signup.classId),
             ctx.db.get(signup.session),
           ]);
-          if (!student || !classItem || !session) return null;
+          if (!student || !classItem || !session || isClassOnPublicationHold(classItem)) return null;
           return {
             signupId: signup._id,
             studentId: student._id,

@@ -1,3 +1,4 @@
+import { isClassOnPublicationHold } from "../shared/class-publication";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalQuery } from "./_generated/server";
@@ -27,6 +28,7 @@ export const listClasses = internalQuery({
     );
     const classes = linkedClasses
       .filter((classItem): classItem is Doc<"classes"> => Boolean(classItem))
+      .filter(row => !isClassOnPublicationHold(row))
       .filter(isMarketingClassVisible)
       .sort(compareClassesBySchedule);
 

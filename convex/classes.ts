@@ -1,3 +1,4 @@
+import { assertClassCopyComplete, isClassOnPublicationHold } from "../shared/class-publication";
 import { v } from "convex/values";
 import { validateBuddySheetFile } from "../shared/buddy-sheets";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -640,6 +641,7 @@ async function getStudentPerSessionClasses(
       const classItem = await ctx.db.get(classId);
       if (
         !classItem ||
+        isClassOnPublicationHold(classItem) ||
         resolvedClassEnrollmentMode(classItem.enrollmentMode) !== "per_session"
       ) {
         return null;
@@ -1333,6 +1335,7 @@ export const searchApplication = query({
         if (activeRole === "admin") {
           return true;
         }
+        if (isClassOnPublicationHold(classItem)) return false;
         if (activeRole === "staff") {
           return (
             classItem.status === "published" &&
@@ -1413,6 +1416,8 @@ export const listPublishedClasses = query({
       .query("classes")
       .withIndex("byStatus", (q) => q.eq("status", "published"))
       .collect();
+
+    classes = classes.filter(row => !isClassOnPublicationHold(row));
 
     if (seasonId) {
       const seasonClassIds = new Set(
@@ -1600,6 +1605,7 @@ export const estimateMyClassSelections = query({
       const { classItem, enrollment } = row;
       if (
         !classItem ||
+        isClassOnPublicationHold(classItem) ||
         classItem.status === "archived" ||
         resolvedClassEnrollmentMode(classItem.enrollmentMode) !== "standard" ||
         (enrollment.endDate && enrollment.endDate < today) ||
@@ -1632,6 +1638,7 @@ export const estimateMyClassSelections = query({
     for (const classItem of recurringClasses) {
       if (
         !classItem ||
+        isClassOnPublicationHold(classItem) ||
         classItem.status !== "published" ||
         resolvedClassEnrollmentMode(classItem.enrollmentMode) !== "standard"
       ) {
@@ -1679,6 +1686,7 @@ export const estimateMyClassSelections = query({
       const classItem = await ctx.db.get(selection.classId);
       if (
         !classItem ||
+        isClassOnPublicationHold(classItem) ||
         classItem.status !== "published" ||
         resolvedClassEnrollmentMode(classItem.enrollmentMode) !== "per_session"
       ) {
@@ -1830,7 +1838,7 @@ export const getClassForSignup = query({
   handler: async (ctx, { classId }) => {
     const user = await getCurrentUser(ctx);
     const classItem = await ctx.db.get(classId);
-    if (!classItem || classItem.status !== "published") {
+    if (!classItem || isClassOnPublicationHold(classItem) || classItem.status !== "published") {
       return null;
     }
     const sessions = await ctx.db
@@ -1940,7 +1948,7 @@ export const listMyStudents = query({
             ? await ctx.storage.getUrl(student.photo)
             : null,
           classes: classes
-            .filter(({ classItem }) => classItem !== null)
+            .filter(({ classItem }) => classItem !== null && !isClassOnPublicationHold(classItem))
             .sort(compareRowsByClassSchedule),
           perSessionClasses: student
             ? (await getStudentPerSessionClasses(ctx, student._id)).map(
@@ -2070,7 +2078,7 @@ export const getMyStudent = query({
       photoUrl: studentDoc.photo
         ? await ctx.storage.getUrl(studentDoc.photo)
         : null,
-      enrollments: enrollmentRows.sort(compareRowsByClassSchedule),
+      enrollments: enrollmentRows.filter(row => !isClassOnPublicationHold(row.classItem)).sort(compareRowsByClassSchedule),
       perSessionClasses: await getStudentPerSessionClasses(ctx, student),
       hasBuddyAssignments: buddyAssignments.length > 0,
       buddies,
@@ -2172,7 +2180,7 @@ export const signUpStudentForClass = mutation({
       ctx.db.get(classId),
       ctx.db.get(student),
     ]);
-    if (!classItem || classItem.status !== "published") {
+    if (!classItem || isClassOnPublicationHold(classItem) || classItem.status !== "published") {
       throw new Error("Class is not available for signup");
     }
     if (!studentDoc || studentDoc.status !== "active") {
@@ -2315,6 +2323,7 @@ async function syncStudentSessionSignups(
   const previousSessionIds = existing
     .filter((signup) => isActiveSessionSignup(signup.status))
     .map((signup) => signup.session);
+  assertClassCopyComplete(classItem);
   const now = Date.now();
   const today = todayValue(classItem.timezone);
   const existingBySession = new Map(
@@ -2443,7 +2452,7 @@ export const signUpStudentForSessions = mutation({
       ctx.db.get(classId),
       ctx.db.get(student),
     ]);
-    if (!classItem || classItem.status !== "published" || !studentDoc) {
+    if (!classItem || isClassOnPublicationHold(classItem) || classItem.status !== "published" || !studentDoc) {
       throw new Error("Class or student is unavailable.");
     }
     if (studentDoc.status !== "active") {
@@ -2538,7 +2547,7 @@ export const saveMyClassSelections = mutation({
     for (const classId of uniqueRecurringIds) {
       const classItem = await ctx.db.get(classId);
       if (
-        !classItem ||
+        !classItem || isClassOnPublicationHold(classItem) ||
         classItem.status !== "published" ||
         resolvedClassEnrollmentMode(classItem.enrollmentMode) !== "standard"
       ) {
@@ -2595,7 +2604,7 @@ export const saveMyClassSelections = mutation({
     for (const [classId, requestedIds] of sessionIdsByClass) {
       const classItem = await ctx.db.get(classId);
       if (
-        !classItem ||
+        !classItem || isClassOnPublicationHold(classItem) ||
         classItem.status !== "published" ||
         resolvedClassEnrollmentMode(classItem.enrollmentMode) !== "per_session"
       ) {
@@ -2827,6 +2836,11 @@ export const adminDeleteSeason = mutation({
   args: { season: v.id("seasons") },
   handler: async (ctx, { season }) => {
     await requireAdmin(ctx);
+    const jobs = await ctx.db.query("classDuplicationJobs")
+      .withIndex("byDestination", q => q.eq("destinationSeason", season)).collect();
+    if (jobs.some(job => job.status !== "completed")) {
+      throw new Error("Finish the duplication into this season before deleting it.");
+    }
     const classLinks = await ctx.db
       .query("seasonClasses")
       .withIndex("bySeason", (q) => q.eq("season", season))
@@ -3817,6 +3831,7 @@ export const adminEnrollStudentInClass = mutation({
     const user = await requireAdmin(ctx);
     const studentDoc = await ctx.db.get(student);
     const classItem = await ctx.db.get(classId);
+    assertClassCopyComplete(classItem);
     if (!studentDoc || !classItem) {
       throw new Error("Student or class not found");
     }
@@ -4533,6 +4548,7 @@ export const adminUpdateClass = mutation({
     if (!existing) {
       throw new Error("Class not found.");
     }
+    assertClassCopyComplete(existing);
     const [classEnrollments, sessionSignups] = await Promise.all([
       ctx.db
         .query("classEnrollments")
@@ -4556,6 +4572,7 @@ export const adminUpdateClass = mutation({
     const scheduleVersion = (existing?.scheduleVersion || 0) + 1;
     await ctx.db.patch(classId, {
       ...patch,
+      ...(existing.publicationHold && patch.status === "published" ? { publicationHold: false } : {}),
       visibleToGroupIds: normalizeClassVisibilityGroups(
         patch.visibleToGroupIds,
       ),
@@ -4578,6 +4595,7 @@ export const adminSetClassEnrollmentOpen = mutation({
   handler: async (ctx, { classId, enrollmentOpen }) => {
     await requireAdmin(ctx);
     const classItem = await ctx.db.get(classId);
+    assertClassCopyComplete(classItem);
     if (!classItem) {
       throw new Error("Class not found.");
     }
@@ -4593,6 +4611,7 @@ export const adminSetClassAllowTrials = mutation({
   handler: async (ctx, { classId, allowTrials }) => {
     await requireAdmin(ctx);
     const classItem = await ctx.db.get(classId);
+    assertClassCopyComplete(classItem);
     if (!classItem) {
       throw new Error("Class not found.");
     }
@@ -4605,6 +4624,7 @@ export const adminGenerateSessionsForClass = mutation({
   handler: async (ctx, { classId }) => {
     await requireAdmin(ctx);
     const classItem = await ctx.db.get(classId);
+    assertClassCopyComplete(classItem);
     if (!classItem) {
       throw new Error("Class not found");
     }
@@ -4627,6 +4647,7 @@ export const adminCreateSession = mutation({
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
+    assertClassCopyComplete(await ctx.db.get(args.classId));
     return await ctx.db.insert("sessions", {
       ...args,
       active: args.active ?? true,
@@ -4663,6 +4684,9 @@ export const adminSetSessionActive = mutation({
   },
   handler: async (ctx, { session, active }) => {
     await requireAdmin(ctx);
+    const sessionDoc = await ctx.db.get(session);
+    if (!sessionDoc) throw new Error("Session not found.");
+    assertClassCopyComplete(await ctx.db.get(sessionDoc.classId));
     await ctx.db.patch(session, {
       active,
       hasManualOverride: true,
@@ -4693,6 +4717,7 @@ export const adminSetSessionSubstitute = mutation({
   handler: async (ctx, { session, substitute }) => {
     await requireAdmin(ctx);
     const sessionDoc = await ctx.db.get(session);
+    if (sessionDoc) assertClassCopyComplete(await ctx.db.get(sessionDoc.classId));
     if (!sessionDoc) {
       throw new Error("Session not found.");
     }
@@ -4720,6 +4745,7 @@ export const adminUpdateSessionDetails = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     const sessionDoc = await ctx.db.get(args.session);
+    if (sessionDoc) assertClassCopyComplete(await ctx.db.get(sessionDoc.classId));
     if (!sessionDoc) {
       throw new Error("Session not found.");
     }
@@ -4762,6 +4788,7 @@ export const adminUpdateEnrollmentStatus = mutation({
   handler: async (ctx, { enrollment, status, endDate, prorateTuition }) => {
     const admin = await requireAdmin(ctx);
     const existing = await ctx.db.get(enrollment);
+    if (existing) assertClassCopyComplete(await ctx.db.get(existing.classId));
     if (!existing) {
       throw new Error("Enrollment not found.");
     }
@@ -4819,6 +4846,7 @@ export const adminUpdateEnrollmentTuitionTreatment = mutation({
   handler: async (ctx, { enrollment, prorateTuition }) => {
     await requireAdmin(ctx);
     const existing = await ctx.db.get(enrollment);
+    if (existing) assertClassCopyComplete(await ctx.db.get(existing.classId));
     if (!existing) {
       throw new Error("Enrollment not found.");
     }
@@ -4839,7 +4867,7 @@ export const staffListClasses = query({
   args: { showAll: v.boolean() },
   handler: async (ctx, { showAll }) => {
     const user = await requireStaff(ctx);
-    const classes = await ctx.db.query("classes").collect();
+    const classes = (await ctx.db.query("classes").collect()).filter(row => !isClassOnPublicationHold(row));
     const visibleClasses = showAll
       ? classes
       : classes.filter((classItem) =>
@@ -4870,7 +4898,7 @@ export const staffGetClass = query({
   handler: async (ctx, { classId }) => {
     await requireStaff(ctx);
     const classItem = await ctx.db.get(classId);
-    if (!classItem) {
+    if (!classItem || isClassOnPublicationHold(classItem)) {
       return null;
     }
     const visibleGroups = await Promise.all(
@@ -5028,12 +5056,12 @@ export const sendIncompleteAttendanceReminders = internalMutation({
         )
       ).filter(
         (entry): entry is readonly [Id<"classes">, Doc<"classes">] =>
-          entry[1] !== null,
+          entry[1] !== null && !isClassOnPublicationHold(entry[1]),
       ),
     );
     const enrollmentsByClass = new Map(
       await Promise.all(
-        classIds.map(async (classId) => [
+        [...classItems.keys()].map(async (classId) => [
           classId,
           await ctx.db
             .query("classEnrollments")
@@ -5043,7 +5071,7 @@ export const sendIncompleteAttendanceReminders = internalMutation({
       ),
     );
     const sessionData = await Promise.all(
-      sessions.map(async (session) => {
+      sessions.filter((session) => classItems.has(session.classId)).map(async (session) => {
         const [signups, addedStudents, attendance] = await Promise.all([
           ctx.db
             .query("classSessionSignups")
@@ -5212,9 +5240,18 @@ export const staffGetAttendanceSession = query({
     if (!sessionDoc || !sessionDoc.active) {
       return null;
     }
+    if (isClassOnPublicationHold(await ctx.db.get(sessionDoc.classId))) return null;
     return await getStaffAttendanceSessionRow(ctx, sessionDoc);
   },
 });
+
+async function getSessionForAttendanceChange(ctx: QueryCtx, session: Id<"sessions">) {
+  const sessionDoc = await ctx.db.get(session);
+  if (sessionDoc && isClassOnPublicationHold(await ctx.db.get(sessionDoc.classId))) {
+    throw new Error("Publish this copied class before recording attendance.");
+  }
+  return sessionDoc;
+}
 
 export const markAttendance = mutation({
   args: {
@@ -5225,7 +5262,7 @@ export const markAttendance = mutation({
   },
   handler: async (ctx, { session, student, status, notes }) => {
     const user = await requireStaff(ctx);
-    const sessionDoc = await ctx.db.get(session);
+    const sessionDoc = await getSessionForAttendanceChange(ctx, session);
     if (!sessionDoc) {
       throw new Error("Session not found");
     }
@@ -5266,7 +5303,7 @@ export const updateAttendanceReason = mutation({
   },
   handler: async (ctx, { session, student, reason }) => {
     const user = await requireStaff(ctx);
-    const sessionDoc = await ctx.db.get(session);
+    const sessionDoc = await getSessionForAttendanceChange(ctx, session);
     if (!sessionDoc) {
       throw new Error("Session not found");
     }
@@ -5297,7 +5334,7 @@ export const clearAttendance = mutation({
   },
   handler: async (ctx, { session, student }) => {
     await requireStaff(ctx);
-    const sessionDoc = await ctx.db.get(session);
+    const sessionDoc = await getSessionForAttendanceChange(ctx, session);
     if (!sessionDoc) {
       throw new Error("Session not found");
     }
@@ -5322,7 +5359,7 @@ export const addStudentToSession = mutation({
   },
   handler: async (ctx, { session, student }) => {
     const user = await requireStaff(ctx);
-    const sessionDoc = await ctx.db.get(session);
+    const sessionDoc = await getSessionForAttendanceChange(ctx, session);
     const studentDoc = await ctx.db.get(student);
     if (!sessionDoc || !studentDoc) {
       throw new Error("Session or student not found");
@@ -5386,7 +5423,7 @@ export const removeStudentFromSession = mutation({
   },
   handler: async (ctx, { session, student }) => {
     await requireStaff(ctx);
-    const sessionDoc = await ctx.db.get(session);
+    const sessionDoc = await getSessionForAttendanceChange(ctx, session);
     if (!sessionDoc) {
       throw new Error("Session not found");
     }
@@ -5421,7 +5458,7 @@ export const markSessionPresent = mutation({
   },
   handler: async (ctx, { session }) => {
     const user = await requireStaff(ctx);
-    const sessionDoc = await ctx.db.get(session);
+    const sessionDoc = await getSessionForAttendanceChange(ctx, session);
     if (!sessionDoc) {
       throw new Error("Session not found");
     }

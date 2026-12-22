@@ -75,6 +75,7 @@ import { Route as AppAdminPrivatesCreateRouteImport } from './routes/_app.admin/
 import { Route as AppAdminPrivatesPrivateIdRouteImport } from './routes/_app.admin/privates/$privateId'
 import { Route as AppAdminClassesTrialsRouteImport } from './routes/_app.admin/classes/trials'
 import { Route as AppAdminClassesEnrollmentsRouteImport } from './routes/_app.admin/classes/enrollments'
+import { Route as AppAdminClassesDuplicateRouteImport } from './routes/_app.admin/classes/duplicate'
 import { Route as AppAdminClassesCreateRouteImport } from './routes/_app.admin/classes/create'
 import { Route as AppAdminClassesClassIdRouteImport } from './routes/_app.admin/classes/$classId'
 import { Route as AppAdminBulletinsCreateRouteImport } from './routes/_app.admin/bulletins/create'
@@ -437,6 +438,12 @@ const AppAdminClassesEnrollmentsRoute =
     path: '/admin/classes/enrollments',
     getParentRoute: () => AppRoute,
   } as any)
+const AppAdminClassesDuplicateRoute =
+  AppAdminClassesDuplicateRouteImport.update({
+    id: '/admin/classes/duplicate',
+    path: '/admin/classes/duplicate',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppAdminClassesCreateRoute = AppAdminClassesCreateRouteImport.update({
   id: '/admin/classes/create',
   path: '/admin/classes/create',
@@ -625,6 +632,7 @@ export interface FileRoutesByFullPath {
   '/admin/bulletins/create': typeof AppAdminBulletinsCreateRoute
   '/admin/classes/$classId': typeof AppAdminClassesClassIdRoute
   '/admin/classes/create': typeof AppAdminClassesCreateRoute
+  '/admin/classes/duplicate': typeof AppAdminClassesDuplicateRoute
   '/admin/classes/enrollments': typeof AppAdminClassesEnrollmentsRoute
   '/admin/classes/trials': typeof AppAdminClassesTrialsRoute
   '/admin/privates/$privateId': typeof AppAdminPrivatesPrivateIdRoute
@@ -714,6 +722,7 @@ export interface FileRoutesByTo {
   '/admin/bulletins/create': typeof AppAdminBulletinsCreateRoute
   '/admin/classes/$classId': typeof AppAdminClassesClassIdRoute
   '/admin/classes/create': typeof AppAdminClassesCreateRoute
+  '/admin/classes/duplicate': typeof AppAdminClassesDuplicateRoute
   '/admin/classes/enrollments': typeof AppAdminClassesEnrollmentsRoute
   '/admin/classes/trials': typeof AppAdminClassesTrialsRoute
   '/admin/privates/$privateId': typeof AppAdminPrivatesPrivateIdRoute
@@ -806,6 +815,7 @@ export interface FileRoutesById {
   '/_app/admin/bulletins/create': typeof AppAdminBulletinsCreateRoute
   '/_app/admin/classes/$classId': typeof AppAdminClassesClassIdRoute
   '/_app/admin/classes/create': typeof AppAdminClassesCreateRoute
+  '/_app/admin/classes/duplicate': typeof AppAdminClassesDuplicateRoute
   '/_app/admin/classes/enrollments': typeof AppAdminClassesEnrollmentsRoute
   '/_app/admin/classes/trials': typeof AppAdminClassesTrialsRoute
   '/_app/admin/privates/$privateId': typeof AppAdminPrivatesPrivateIdRoute
@@ -898,6 +908,7 @@ export interface FileRouteTypes {
     | '/admin/bulletins/create'
     | '/admin/classes/$classId'
     | '/admin/classes/create'
+    | '/admin/classes/duplicate'
     | '/admin/classes/enrollments'
     | '/admin/classes/trials'
     | '/admin/privates/$privateId'
@@ -987,6 +998,7 @@ export interface FileRouteTypes {
     | '/admin/bulletins/create'
     | '/admin/classes/$classId'
     | '/admin/classes/create'
+    | '/admin/classes/duplicate'
     | '/admin/classes/enrollments'
     | '/admin/classes/trials'
     | '/admin/privates/$privateId'
@@ -1078,6 +1090,7 @@ export interface FileRouteTypes {
     | '/_app/admin/bulletins/create'
     | '/_app/admin/classes/$classId'
     | '/_app/admin/classes/create'
+    | '/_app/admin/classes/duplicate'
     | '/_app/admin/classes/enrollments'
     | '/_app/admin/classes/trials'
     | '/_app/admin/privates/$privateId'
@@ -1588,6 +1601,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminClassesEnrollmentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/classes/duplicate': {
+      id: '/_app/admin/classes/duplicate'
+      path: '/admin/classes/duplicate'
+      fullPath: '/admin/classes/duplicate'
+      preLoaderRoute: typeof AppAdminClassesDuplicateRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/classes/create': {
       id: '/_app/admin/classes/create'
       path: '/admin/classes/create'
@@ -1806,6 +1826,7 @@ interface AppRouteChildren {
   AppAdminBulletinsCreateRoute: typeof AppAdminBulletinsCreateRoute
   AppAdminClassesClassIdRoute: typeof AppAdminClassesClassIdRoute
   AppAdminClassesCreateRoute: typeof AppAdminClassesCreateRoute
+  AppAdminClassesDuplicateRoute: typeof AppAdminClassesDuplicateRoute
   AppAdminClassesEnrollmentsRoute: typeof AppAdminClassesEnrollmentsRoute
   AppAdminClassesTrialsRoute: typeof AppAdminClassesTrialsRoute
   AppAdminPrivatesPrivateIdRoute: typeof AppAdminPrivatesPrivateIdRoute
@@ -1880,6 +1901,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminBulletinsCreateRoute: AppAdminBulletinsCreateRoute,
   AppAdminClassesClassIdRoute: AppAdminClassesClassIdRoute,
   AppAdminClassesCreateRoute: AppAdminClassesCreateRoute,
+  AppAdminClassesDuplicateRoute: AppAdminClassesDuplicateRoute,
   AppAdminClassesEnrollmentsRoute: AppAdminClassesEnrollmentsRoute,
   AppAdminClassesTrialsRoute: AppAdminClassesTrialsRoute,
   AppAdminPrivatesPrivateIdRoute: AppAdminPrivatesPrivateIdRoute,

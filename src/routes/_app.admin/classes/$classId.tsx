@@ -477,8 +477,27 @@ function AdminClassDetailPage() {
             </CardHeader>
           </Card>
         </main>
+      ) : classData.classItem.duplicationInProgress ? (
+        <main className="mx-auto max-w-3xl p-4 lg:p-8">
+          <p>
+            This class is still being copied. Editing is locked until copying finishes.{" "}
+            <Link
+              className="underline"
+              to="/admin/classes/duplicate"
+              search={{ job: classData.classItem.duplicationJob }}
+            >
+              View progress
+            </Link>
+          </p>
+        </main>
       ) : (
         <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-4 p-4 lg:p-8">
+          {classData.classItem.publicationHold && (
+            <div className="rounded-md border bg-muted p-4 text-sm">
+              Review this copy’s schedule and roster before publishing. It
+              stays out of family schedules, tuition, and attendance until then.
+            </div>
+          )}
           <section className="min-w-0 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 space-y-2">

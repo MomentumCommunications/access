@@ -3,7 +3,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { Doc, Id } from "convex/_generated/dataModel";
-import { Plus, Printer } from "lucide-react";
+import { Copy, Plus, Printer } from "lucide-react";
 import { z } from "zod";
 import { classMatchesRosterFilters } from "../../../../shared/class-roster-printing";
 import { DataTable } from "~/components/data-table";
@@ -141,7 +141,9 @@ function AdminClassesPage() {
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
   const availableSeasons =
-    seasons?.filter(({ season }) => season.endDate >= today) || [];
+    seasons?.filter(
+      ({ season }) => season.endDate >= today || season._id === selectedSeason,
+    ) || [];
   const filteredClasses = classes?.filter((classRow) =>
     classMatchesRosterFilters(classRow.classItem, classRow.seasonId, {
       seasonId: selectedSeason,
@@ -161,6 +163,15 @@ function AdminClassesPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link
+                to="/admin/classes/duplicate"
+                search={{ source: selectedSeason }}
+              >
+                <Copy />
+                Duplicate Classes
+              </Link>
+            </Button>
             {filteredClasses?.length ? (
               <Button asChild variant="outline">
                 <Link

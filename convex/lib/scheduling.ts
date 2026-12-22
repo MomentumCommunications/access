@@ -33,6 +33,7 @@ type ClassSchedule = Pick<
   | "weekdays"
   | "timezone"
   | "scheduleVersion"
+  | "duplicationInProgress"
 >;
 
 export function hasCompleteRecurringSchedule(schedule: RecurringSchedule) {
@@ -156,7 +157,7 @@ export async function syncGeneratedSessionsForClass(
   ctx: MutationCtx,
   classItem: ClassSchedule,
 ) {
-  if (!hasCompleteSchedule(classItem)) {
+  if (classItem.duplicationInProgress || !hasCompleteSchedule(classItem)) {
     return;
   }
 

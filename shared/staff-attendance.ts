@@ -1,3 +1,4 @@
+import { isClassOnPublicationHold } from "./class-publication.ts";
 export type StaffAttendanceSessionAccess = {
   isAdmin?: boolean;
   showAll: boolean;
@@ -81,9 +82,9 @@ export function compareAttendanceSessionsByOccurrence(
 }
 
 export function isAttendanceClassEligible(
-  classItem: { status?: string } | null | undefined,
+  classItem: { status?: string; publicationHold?: boolean; duplicationInProgress?: boolean } | null | undefined,
 ) {
-  return Boolean(classItem && classItem.status !== "archived");
+  return Boolean(classItem && classItem.status !== "archived" && !isClassOnPublicationHold(classItem));
 }
 
 export function canViewStaffAttendanceSession({

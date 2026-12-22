@@ -52,12 +52,33 @@ function AdminClassEditPage() {
           </div>
           <Card className="rounded-lg">
             <CardContent className="pt-6">
-              <ClassForm
-                mode="edit"
-                classId={classData.classItem._id}
-                classItem={classData.classItem}
-                seasonId={classData.seasonId}
-              />
+              {classData.classItem.duplicationInProgress ? (
+                <p>
+                  This class is still being copied.{" "}
+                  <Link
+                    className="underline"
+                    to="/admin/classes/duplicate"
+                    search={{ job: classData.classItem.duplicationJob }}
+                  >
+                    View progress
+                  </Link>
+                </p>
+              ) : (
+                <>
+                  {classData.classItem.publicationHold && (
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      Publishing this class releases its copied enrollments to
+                      family schedules and tuition calculations.
+                    </p>
+                  )}
+                  <ClassForm
+                    mode="edit"
+                    classId={classData.classItem._id}
+                    classItem={classData.classItem}
+                    seasonId={classData.seasonId}
+                  />
+                </>
+              )}
             </CardContent>
           </Card>
         </main>

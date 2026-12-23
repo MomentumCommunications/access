@@ -4,6 +4,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { Doc, Id } from "convex/_generated/dataModel";
+import { ConvexError } from "convex/values";
 import { FormEvent, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -182,6 +183,10 @@ function SeasonManager() {
       }
       resetForm();
     } catch (error) {
+      if (error instanceof ConvexError && typeof error.data === "string") {
+        form.setError("slug", { message: error.data }, { shouldFocus: true });
+        return;
+      }
       form.setError("root", {
         message:
           error instanceof Error

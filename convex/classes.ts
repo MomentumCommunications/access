@@ -1,5 +1,5 @@
 import { assertClassCopyComplete, isClassOnPublicationHold } from "../shared/class-publication";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { validateBuddySheetFile } from "../shared/buddy-sheets";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -2792,12 +2792,37 @@ export const adminListSeasons = query({
   },
 });
 
+const seasonFields = {
+  name: v.string(),
+  slug: v.optional(v.string()),
+  startDate: v.string(),
+  endDate: v.string(),
+};
+
+async function validatedSeasonSlug(
+  ctx: MutationCtx,
+  value: string | undefined,
+  currentSeason?: Id<"seasons">,
+) {
+  const slug = normalizeCatalogSlug(value);
+  if (!slug) return undefined;
+  if (!isValidCatalogSlug(slug)) {
+    throw new ConvexError(
+      "Use lowercase letters, numbers, and single hyphens for the public key.",
+    );
+  }
+  const match = await ctx.db
+    .query("seasons")
+    .withIndex("bySlug", (q) => q.eq("slug", slug))
+    .first();
+  if (match && match._id !== currentSeason) {
+    throw new ConvexError("Another season already uses this public key.");
+  }
+  return slug;
+}
+
 export const adminCreateSeason = mutation({
-  args: {
-    name: v.string(),
-    startDate: v.string(),
-    endDate: v.string(),
-  },
+  args: seasonFields,
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     validateNamedDateRange(args.name, args.startDate, args.endDate);
@@ -2805,6 +2830,7 @@ export const adminCreateSeason = mutation({
     return await ctx.db.insert("seasons", {
       ...args,
       name: args.name.trim(),
+      slug: await validatedSeasonSlug(ctx, args.slug),
     });
   },
 });
@@ -2812,9 +2838,7 @@ export const adminCreateSeason = mutation({
 export const adminUpdateSeason = mutation({
   args: {
     season: v.id("seasons"),
-    name: v.string(),
-    startDate: v.string(),
-    endDate: v.string(),
+    ...seasonFields,
   },
   handler: async (ctx, { season, ...patch }) => {
     await requireAdmin(ctx);
@@ -2828,6 +2852,10 @@ export const adminUpdateSeason = mutation({
     await ctx.db.patch(season, {
       ...patch,
       name: patch.name.trim(),
+      // Older callers omit the key. The editor sends an empty string to clear it.
+      slug: patch.slug === undefined
+        ? existing.slug
+        : await validatedSeasonSlug(ctx, patch.slug, season),
     });
   },
 });

@@ -32,6 +32,7 @@ registerHooks({
 });
 const copies = await import("../convex/classDuplication.ts");
 const classes = await import("../convex/classes.ts");
+const marketing = await import("../convex/marketing.ts");
 const billing = await import("../convex/billing.ts");
 const absence = await import("../convex/absenceAlerts.ts");
 type Row = Record<string, unknown> & {
@@ -304,6 +305,85 @@ function fixture() {
     },
   };
 }
+
+describe("season public keys", () => {
+  const spring = {
+    name: "Spring 2027",
+    startDate: "2027-01-04",
+    endDate: "2027-05-28",
+  };
+
+  it("accepts an optional slug in both Convex season validators", () => {
+    // Calling the handler directly bypasses the argument validation on the server.
+    for (const fn of [classes.adminCreateSeason, classes.adminUpdateSeason]) {
+      assert.ok("exportArgs" in fn && typeof fn.exportArgs === "function");
+      const validator = JSON.parse(fn.exportArgs());
+      assert.deepEqual(validator.value.slug, {
+        fieldType: { type: "string" },
+        optional: true,
+      });
+    }
+  });
+
+  it("sets a duplicated season's catalog key without publishing its drafts", async () => {
+    const f = fixture();
+    f.get(f.source).slug = "fall-26";
+    const job = await f.start({ destination: spring });
+    await f.drain();
+    const season = String(f.get(job).destinationSeason);
+    assert.equal(f.get(season).slug, undefined);
+    await f.call(classes.adminUpdateSeason, {
+      season,
+      ...spring,
+      slug: "spring-27",
+    });
+    assert.deepEqual(
+      await f.call(marketing.listClasses, { seasonSlug: "spring-27" }),
+      {
+        season: { ...spring, key: "spring-27" },
+        classes: [],
+      },
+    );
+    assert.equal(f.get(f.source).slug, "fall-26");
+  });
+
+  it("normalizes keys, rejects conflicts and invalid keys, and permits clearing", async () => {
+    const f = fixture();
+    const season = await f.call<string>(classes.adminCreateSeason, {
+      ...spring,
+      slug: " Spring-27 ",
+    });
+    assert.equal(f.get(season).slug, "spring-27");
+    await f.call(classes.adminUpdateSeason, {
+      ...spring,
+      season,
+      slug: "spring-27",
+    });
+    await f.call(classes.adminUpdateSeason, { ...spring, season });
+    assert.equal(f.get(season).slug, "spring-27");
+    for (const slug of ["SPRING-27", "spring--27"]) {
+      await assert.rejects(
+        f.call(classes.adminCreateSeason, { ...spring, slug }),
+        /public key/i,
+      );
+      await assert.rejects(
+        f.call(classes.adminUpdateSeason, {
+          ...spring,
+          season: f.target,
+          slug,
+        }),
+        /public key/i,
+      );
+    }
+    await f.call(classes.adminUpdateSeason, { ...spring, season, slug: "" });
+    assert.equal(f.get(season).slug, undefined);
+    assert.equal(
+      await f.call(marketing.listClasses, { seasonSlug: "spring-27" }),
+      null,
+    );
+    assert.ok(f.indexes.includes("seasons.bySlug"));
+  });
+});
 
 describe("season duplication", () => {
   it("clamps roster defaults and respects inclusive active regular enrollment boundaries", () => {
